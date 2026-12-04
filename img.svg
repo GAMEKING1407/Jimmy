@@ -1,0 +1,228 @@
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+  id="my-svg"
+  width="100%"
+  height="100%"
+  viewBox="0 0 1000 700"
+  preserveAspectRatio="xMidYMid meet"
+>
+  <foreignObject
+    id="html-container"
+    x="0"
+    y="0"
+    width="1000"
+    height="700"
+    style="overflow:visible"
+  >
+    <xhtml:div
+      id="html-wrapper"
+      style="
+        width:100%;
+        height:100%;
+        overflow:auto;
+        background:#FAF7F0;
+      "
+    >
+      <xhtml:div style="padding:30px;font-family:Arial;">
+        Loading Jimmy...
+      </xhtml:div>
+    </xhtml:div>
+  </foreignObject>
+
+  <script type="application/ecmascript"><![CDATA[
+    (async function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const XHTML_NS = "http://www.w3.org/1999/xhtml";
+
+      const svg = document.getElementById("my-svg");
+      const container = document.getElementById("html-container");
+      const wrapper = document.getElementById("html-wrapper");
+
+      const pageUrl = new URL(
+        "main/games/games.html",
+        window.location.href
+      );
+
+      // Resize the SVG coordinate system without stretching.
+      function resizeSvg() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+        svg.setAttribute("width", "100%");
+        svg.setAttribute("height", "100%");
+
+        container.setAttribute("x", "0");
+        container.setAttribute("y", "0");
+        container.setAttribute("width", width);
+        container.setAttribute("height", height);
+      }
+
+      window.addEventListener("resize", resizeSvg);
+      resizeSvg();
+
+      // Resolve relative URLs.
+      function resolveUrl(value, base) {
+        if (
+          !value ||
+          value.startsWith("#") ||
+          value.startsWith("data:") ||
+          value.startsWith("blob:") ||
+          value.startsWith("javascript:")
+        ) {
+          return value;
+        }
+
+        return new URL(value, base).href;
+      }
+
+      // Rewrite CSS URLs.
+      function rewriteCss(css, base) {
+        return css.replace(
+          /url\(\s*(['"]?)(.*?)\1\s*\)/gi,
+          (match, quote, url) => {
+            if (
+              url.startsWith("data:") ||
+              url.startsWith("blob:") ||
+              url.startsWith("#")
+            ) {
+              return match;
+            }
+
+            return `url("${resolveUrl(url, base)}")`;
+          }
+        );
+      }
+
+      function rewriteAttributes(element) {
+        for (const attr of ["src", "href", "poster"]) {
+          if (element.hasAttribute(attr)) {
+            element.setAttribute(
+              attr,
+              resolveUrl(element.getAttribute(attr), pageUrl)
+            );
+          }
+        }
+
+        if (element.hasAttribute("style")) {
+          element.setAttribute(
+            "style",
+            rewriteCss(element.getAttribute("style"), pageUrl)
+          );
+        }
+      }
+
+      try {
+        const response = await fetch(pageUrl);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const html = await response.text();
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+
+        // Rewrite resources in HTML.
+        doc.querySelectorAll("*").forEach(rewriteAttributes);
+
+        // Clear old content.
+        wrapper.replaceChildren();
+
+        // Copy stylesheet links and inline styles.
+        for (const oldStyle of doc.querySelectorAll(
+          'link[rel="stylesheet"], style'
+        )) {
+          const style = document.createElementNS(
+            XHTML_NS,
+            oldStyle.localName
+          );
+
+          for (const attr of oldStyle.attributes) {
+            style.setAttribute(attr.name, attr.value);
+          }
+
+          if (oldStyle.localName === "style") {
+            style.textContent = rewriteCss(
+              oldStyle.textContent,
+              pageUrl
+            );
+          } else if (oldStyle.hasAttribute("href")) {
+            style.href = resolveUrl(
+              oldStyle.getAttribute("href"),
+              pageUrl
+            );
+          }
+
+          wrapper.appendChild(style);
+        }
+
+        // Insert page HTML.
+        const content = document.createElementNS(
+          XHTML_NS,
+          "div"
+        );
+
+        content.setAttribute("id", "loaded-page");
+
+        content.style.width = "100%";
+        content.style.minHeight = "100%";
+
+        content.innerHTML = doc.body.innerHTML;
+
+        // Remove scripts before inserting.
+        content.querySelectorAll("script").forEach(script => {
+          script.remove();
+        });
+
+        // Rewrite inline resources.
+        content.querySelectorAll("*").forEach(rewriteAttributes);
+
+        wrapper.appendChild(content);
+
+        // Run scripts in document order.
+        for (const oldScript of doc.querySelectorAll("script")) {
+          const script = document.createElementNS(
+            XHTML_NS,
+            "script"
+          );
+
+          for (const attr of oldScript.attributes) {
+            script.setAttribute(attr.name, attr.value);
+          }
+
+          if (oldScript.src) {
+            script.setAttribute(
+              "src",
+              resolveUrl(oldScript.getAttribute("src"), pageUrl)
+            );
+
+            await new Promise((resolve, reject) => {
+              script.onload = resolve;
+              script.onerror = () => reject(
+                new Error("Script failed: " + script.src)
+              );
+
+              wrapper.appendChild(script);
+            });
+          } else {
+            script.textContent = oldScript.textContent;
+            wrapper.appendChild(script);
+          }
+        }
+
+        console.log("Maple SVG loaded successfully.");
+
+      } catch (error) {
+        console.error(error);
+
+        wrapper.textContent =
+          "Failed to load Maple: " + error.message;
+      }
+    })();
+  ]]></script>
+</svg>
