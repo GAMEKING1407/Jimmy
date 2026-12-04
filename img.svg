@@ -2,227 +2,238 @@
 <svg
   xmlns="http://www.w3.org/2000/svg"
   xmlns:xhtml="http://www.w3.org/1999/xhtml"
-  id="my-svg"
   width="100%"
   height="100%"
-  viewBox="0 0 1000 700"
-  preserveAspectRatio="xMidYMid meet"
+  viewBox="0 0 1280 800"
+  preserveAspectRatio="none"
+  style="position:fixed;inset:0;display:block;overflow:hidden;"
 >
   <foreignObject
     id="html-container"
     x="0"
     y="0"
-    width="1000"
-    height="700"
-    style="overflow:visible"
+    width="1280"
+    height="800"
   >
     <xhtml:div
+      xmlns="http://www.w3.org/1999/xhtml"
       id="html-wrapper"
-      style="
-        width:100%;
-        height:100%;
-        overflow:auto;
-        background:#FAF7F0;
-      "
+      style="width:100%;height:100%;overflow:auto;"
     >
-      <xhtml:div style="padding:30px;font-family:Arial;">
-        Loading Jimmy...
-      </xhtml:div>
+      <xhtml:p>Loading Maple...</xhtml:p>
     </xhtml:div>
   </foreignObject>
 
-  <script type="application/ecmascript"><![CDATA[
-    (async function () {
-      const SVG_NS = "http://www.w3.org/2000/svg";
+  <script>
+    <![CDATA[
       const XHTML_NS = "http://www.w3.org/1999/xhtml";
 
-      const svg = document.getElementById("my-svg");
-      const container = document.getElementById("html-container");
+      const svg = document.documentElement;
+      const foreignObject = document.getElementById("html-container");
       const wrapper = document.getElementById("html-wrapper");
 
       const pageUrl = new URL(
-        "main/games/games.html",
-        window.location.href
+        "/main/games/games.html",
+        document.location.href
       );
 
-      // Resize the SVG coordinate system without stretching.
-      function resizeSvg() {
-        const width = window.innerWidth;
-        const height = window.innerHeight;
+      function resizePage() {
+        const width = Math.max(document.documentElement.clientWidth, 1);
+        const height = Math.max(document.documentElement.clientHeight, 1);
 
         svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-
-        svg.setAttribute("width", "100%");
-        svg.setAttribute("height", "100%");
-
-        container.setAttribute("x", "0");
-        container.setAttribute("y", "0");
-        container.setAttribute("width", width);
-        container.setAttribute("height", height);
+        foreignObject.setAttribute("width", width);
+        foreignObject.setAttribute("height", height);
       }
 
-      window.addEventListener("resize", resizeSvg);
-      resizeSvg();
+      function createXHTML(tag) {
+        return document.createElementNS(XHTML_NS, tag);
+      }
 
-      // Resolve relative URLs.
-      function resolveUrl(value, base) {
+      function resolveURL(value, base) {
         if (
           !value ||
           value.startsWith("#") ||
-          value.startsWith("data:") ||
-          value.startsWith("blob:") ||
-          value.startsWith("javascript:")
+          /^(data:|blob:|javascript:|mailto:|tel:)/i.test(value)
         ) {
           return value;
         }
 
-        return new URL(value, base).href;
+        try {
+          return new URL(value, base).href;
+        } catch {
+          return value;
+        }
       }
 
-      // Rewrite CSS URLs.
-      function rewriteCss(css, base) {
+      function rewriteInlineCSS(css, base) {
         return css.replace(
-          /url\(\s*(['"]?)(.*?)\1\s*\)/gi,
-          (match, quote, url) => {
+          /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi,
+          (match, doubleQuoted, singleQuoted, unquoted) => {
+            const original = (
+              doubleQuoted ?? singleQuoted ?? unquoted ?? ""
+            ).trim();
+
             if (
-              url.startsWith("data:") ||
-              url.startsWith("blob:") ||
-              url.startsWith("#")
+              !original ||
+              /^(data:|blob:|#)/i.test(original)
             ) {
               return match;
             }
 
-            return `url("${resolveUrl(url, base)}")`;
+            return `url("${resolveURL(original, base)}")`;
           }
         );
       }
 
-      function rewriteAttributes(element) {
-        for (const attr of ["src", "href", "poster"]) {
-          if (element.hasAttribute(attr)) {
-            element.setAttribute(
-              attr,
-              resolveUrl(element.getAttribute(attr), pageUrl)
+      async function loadPage() {
+        try {
+          const response = await fetch(pageUrl);
+
+          if (!response.ok) {
+            throw new Error(`HTML request failed: ${response.status}`);
+          }
+
+          const html = await response.text();
+
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, "text/html");
+
+          wrapper.innerHTML = "";
+
+          // External stylesheets.
+          for (const oldLink of doc.querySelectorAll(
+            'link[rel~="stylesheet"]'
+          )) {
+            const link = createXHTML("link");
+
+            for (const attr of oldLink.attributes) {
+              if (attr.name !== "href") {
+                link.setAttribute(attr.name, attr.value);
+              }
+            }
+
+            link.href = resolveURL(
+              oldLink.getAttribute("href"),
+              pageUrl
             );
-          }
-        }
 
-        if (element.hasAttribute("style")) {
-          element.setAttribute(
-            "style",
-            rewriteCss(element.getAttribute("style"), pageUrl)
-          );
-        }
-      }
-
-      try {
-        const response = await fetch(pageUrl);
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-
-        const html = await response.text();
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
-
-        // Rewrite resources in HTML.
-        doc.querySelectorAll("*").forEach(rewriteAttributes);
-
-        // Clear old content.
-        wrapper.replaceChildren();
-
-        // Copy stylesheet links and inline styles.
-        for (const oldStyle of doc.querySelectorAll(
-          'link[rel="stylesheet"], style'
-        )) {
-          const style = document.createElementNS(
-            XHTML_NS,
-            oldStyle.localName
-          );
-
-          for (const attr of oldStyle.attributes) {
-            style.setAttribute(attr.name, attr.value);
+            wrapper.appendChild(link);
           }
 
-          if (oldStyle.localName === "style") {
-            style.textContent = rewriteCss(
+          // Inline styles.
+          for (const oldStyle of doc.querySelectorAll("style")) {
+            const style = createXHTML("style");
+
+            style.textContent = rewriteInlineCSS(
               oldStyle.textContent,
               pageUrl
             );
-          } else if (oldStyle.hasAttribute("href")) {
-            style.href = resolveUrl(
-              oldStyle.getAttribute("href"),
-              pageUrl
-            );
+
+            wrapper.appendChild(style);
           }
 
-          wrapper.appendChild(style);
-        }
+          const content = createXHTML("div");
+          content.id = "loaded-page";
+          content.style.width = "100%";
+          content.style.minHeight = "100%";
 
-        // Insert page HTML.
-        const content = document.createElementNS(
-          XHTML_NS,
-          "div"
-        );
+          const body = doc.body.cloneNode(true);
 
-        content.setAttribute("id", "loaded-page");
+          body.querySelectorAll("script").forEach((script) => {
+            script.remove();
+          });
 
-        content.style.width = "100%";
-        content.style.minHeight = "100%";
+          const elements = [
+            body,
+            ...body.querySelectorAll("*")
+          ];
 
-        content.innerHTML = doc.body.innerHTML;
-
-        // Remove scripts before inserting.
-        content.querySelectorAll("script").forEach(script => {
-          script.remove();
-        });
-
-        // Rewrite inline resources.
-        content.querySelectorAll("*").forEach(rewriteAttributes);
-
-        wrapper.appendChild(content);
-
-        // Run scripts in document order.
-        for (const oldScript of doc.querySelectorAll("script")) {
-          const script = document.createElementNS(
-            XHTML_NS,
-            "script"
-          );
-
-          for (const attr of oldScript.attributes) {
-            script.setAttribute(attr.name, attr.value);
-          }
-
-          if (oldScript.src) {
-            script.setAttribute(
+          for (const element of elements) {
+            for (const attribute of [
               "src",
-              resolveUrl(oldScript.getAttribute("src"), pageUrl)
-            );
+              "href",
+              "poster",
+              "action",
+              "formaction"
+            ]) {
+              if (element.hasAttribute(attribute)) {
+                element.setAttribute(
+                  attribute,
+                  resolveURL(
+                    element.getAttribute(attribute),
+                    pageUrl
+                  )
+                );
+              }
+            }
 
-            await new Promise((resolve, reject) => {
-              script.onload = resolve;
-              script.onerror = () => reject(
-                new Error("Script failed: " + script.src)
+            if (element.hasAttribute("style")) {
+              element.setAttribute(
+                "style",
+                rewriteInlineCSS(
+                  element.getAttribute("style"),
+                  pageUrl
+                )
               );
+            }
+          }
+
+          content.innerHTML = body.innerHTML;
+          wrapper.appendChild(content);
+
+          // External and inline scripts.
+          for (const oldScript of doc.querySelectorAll("script")) {
+            const script = createXHTML("script");
+
+            for (const attr of oldScript.attributes) {
+              if (attr.name !== "src") {
+                script.setAttribute(attr.name, attr.value);
+              }
+            }
+
+            const src = oldScript.getAttribute("src");
+
+            if (src) {
+              script.src = resolveURL(src, pageUrl);
+              script.async = false;
 
               wrapper.appendChild(script);
-            });
-          } else {
-            script.textContent = oldScript.textContent;
-            wrapper.appendChild(script);
+
+              await new Promise((resolve, reject) => {
+                script.onload = resolve;
+                script.onerror = () => reject(
+                  new Error(`Failed to load ${script.src}`)
+                );
+              });
+            } else {
+              script.textContent = oldScript.textContent;
+              wrapper.appendChild(script);
+            }
           }
+
+          if (document.fonts) {
+            await document.fonts.ready;
+          }
+
+        } catch (error) {
+          console.error("Maple loading error:", error);
+
+          wrapper.innerHTML = "";
+
+          const message = createXHTML("p");
+          message.textContent = `Failed to load Maple: ${error.message}`;
+          message.style.padding = "20px";
+          message.style.color = "red";
+
+          wrapper.appendChild(message);
         }
-
-        console.log("Maple SVG loaded successfully.");
-
-      } catch (error) {
-        console.error(error);
-
-        wrapper.textContent =
-          "Failed to load Maple: " + error.message;
       }
-    })();
-  ]]></script>
+
+      resizePage();
+      window.addEventListener("resize", resizePage);
+
+      loadPage();
+    ]]>
+  </script>
 </svg>

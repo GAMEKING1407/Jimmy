@@ -1,14 +1,115 @@
-body {
+
+#loaded-page {
+  width: 100%;
+  min-height: 100%;
+  overflow: auto;
+  scroll-behavior: smooth;
   font-family: Arial, Helvetica, sans-serif;
 }
 
-a {
+#loaded-page *,
+#loaded-page *::before,
+#loaded-page *::after {
+  box-sizing: border-box;
+}
+
+#loaded-page a {
   color: #1a73e8;
   text-decoration: none;
   font-weight: 500;
   transition: color 0.3s ease;
 }
 
-a {
+#loaded-page a:hover,
+#loaded-page a:active {
   color: #0d47a1;
+}
+
+#loaded-page button {
+  background: #1e3a8a;
+  color: white;
+  border: 2px solid #000000;
+  border-radius: 12px;
+  padding: 22px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#loaded-page button:hover {
+  background: #172554;
+}
+
+#loaded-page button:active {
+  transform: scale(0.98);
+}
+
+#loaded-page button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+#loaded-page .game-section {
+  margin: 30px 0;
+}
+
+#loaded-page .game-section h2 {
+  color: #000000;
+  font-size: 24px;
+  margin-bottom: 18px;
+}
+
+#loaded-page .game-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(190px, 1fr)
+  );
+  gap: 15px;
+}
+
+#loaded-page .game-card {
+  background: #1e3a8a;
+  color: white;
+  border: 2px solid #000000;
+  border-radius: 12px;
+  padding: 22px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#loaded-page .game-card:hover {
+  background: #172554;
+  transform: translateY(-4px);
+  box-shadow: 0 5px 20px rgba(23, 37, 84, 0.4);
+}
+
+#loaded-page #loading {
+  padding: 40px;
+  text-align: center;
+  font-family: monospace;
+}
+
+#loaded-page #game-frame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: black;
+}
+
+#loaded-page .back-button {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 10000;
+}
+
+#loaded-page .game-error {
+  padding: 30px;
+  color: red;
 }
