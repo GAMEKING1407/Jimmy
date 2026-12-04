@@ -9,8 +9,7 @@ const port = 5500;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const dbPath = path.join(__dirname, "database.json");
-
+const DATABASE_PATH = path.join(__dirname, "main", "database.json");
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
