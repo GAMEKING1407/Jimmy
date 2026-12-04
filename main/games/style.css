@@ -1,23 +1,41 @@
-html {
+
+/* Base layout */
+#html-wrapper {
+  width: 100%;
+  min-height: 100%;
+  overflow: auto;
+  font-family: Arial, Helvetica, sans-serif;
   scroll-behavior: smooth;
+  box-sizing: border-box;
 }
 
-body {
+#html-wrapper *,
+#html-wrapper *::before,
+#html-wrapper *::after {
+  box-sizing: border-box;
+}
+
+#loaded-page {
+  width: 100%;
+  min-height: 100%;
   font-family: Arial, Helvetica, sans-serif;
 }
 
-a {
+/* Links */
+#loaded-page a {
   color: #1a73e8;
   text-decoration: none;
   font-weight: 500;
   transition: color 0.3s ease;
 }
 
-a:hover, a:active {
+#loaded-page a:hover,
+#loaded-page a:active {
   color: #0d47a1;
 }
 
-button {
+/* Buttons */
+#loaded-page button {
   background: #1e3a8a;
   color: white;
   border: 2px solid #000000;
@@ -29,36 +47,42 @@ button {
   transition: 0.2s ease;
 }
 
-button:hover {
+#loaded-page button:hover {
   background: #172554;
 }
 
-button:active {
+#loaded-page button:active {
   transform: scale(0.98);
 }
 
-button:focus-visible {
+#loaded-page button:focus-visible {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
 
-.game-section {
+/* Game sections */
+#loaded-page .game-section {
   margin: 30px 0;
 }
 
-.game-section h2 {
+#loaded-page .game-section h2 {
   color: #000000;
   font-size: 24px;
   margin-bottom: 18px;
 }
 
-.game-grid {
+/* Game grid */
+#loaded-page .game-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(190px, 1fr)
+  );
   gap: 15px;
 }
 
-.game-card {
+/* Game cards */
+#loaded-page .game-card {
   background: #1e3a8a;
   color: white;
   border: 2px solid #000000;
@@ -70,7 +94,7 @@ button:focus-visible {
   transition: 0.2s ease;
 }
 
-.game-card:hover {
+#loaded-page .game-card:hover {
   background: #172554;
   transform: translateY(-4px);
   box-shadow: 0 5px 20px rgba(23, 37, 84, 0.4);
